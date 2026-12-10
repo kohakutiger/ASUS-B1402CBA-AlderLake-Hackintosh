@@ -1480,7 +1480,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -btleadv -vi2c-force-polling -lilubetaall ctrsmt=full shda-lang=en -wex-s0-csb-resync -wex-d13-dc9-pwroff -s0ixd3 -s0ixrefclk -s0ixhdapm s0ixhdapg=0 -s0ixlans0ix -s0ixl12 -s0ixclkpm s0ixfn=0x198</string>
+				<string>-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -btleadv -lilubetaall ctrsmt=full shda-lang=en -wex-s0-csb-resync -wex-d13-dc9-pwroff -s0ixd3 -s0ixrefclk -s0ixhdapm s0ixhdapg=0 -s0ixlans0ix -s0ixl12 -s0ixclkpm s0ixfn=0x198</string>
 				<key>csr-active-config</key>
 				<data>
 				AwoAAA==

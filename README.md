@@ -54,7 +54,18 @@ Each major fix is tracked as its own commit in this repository:
 1. **S0i3.0 Deep Idle Sleep** (`S0ixStandby v0.6.17`, `DeepIdleInputWake v1.1.1`, `SSDT-DEEPIDLE.aml`, Ice Lake `Cpuid1Data`, S0ix & Display 13 DC9/CSB boot-args).
 2. **Late-Boot Audio Fix (16 KB Lilu + ALC256 `layout-id = 77`)**: Stock `Lilu 1.7.3` has a 4,096-byte `TempExecutableMemorySize` pool that runs out before `SimpleHDA` loads `AppleHDA` late in boot. Rebuilt official `Lilu 1.7.3` with `TempExecutableMemorySize = 16384` (see [`Patches/Lilu-16KB-TempExecutableMemorySize.patch`](Patches/Lilu-16KB-TempExecutableMemorySize.patch)) and switched ALC256 to `layout-id = 77`.
 3. **AMFIAnchor Migration**: Replaced `AMFIPass.kext` (disabled) with `AMFIAnchor 0.1.2` + `AMFIAnchorInjector 1.0.0` so macOS AMFI remains enforced while trusting the WhateverXe Graphics signing CA.
-4. **ASUS `ASUF1300` I2C4 Native GPIO Touchpad**: Updated `VoodooI2C` + `VoodooI2CHID` to master CI `3e30404d` (PR `#595` level-low GPIO stall fix + Alder Lake GPIO support), preserved custom PCI ID `0x51c58086` in `VoodooI2C.kext/Contents/Info.plist`, and removed `-vi2c-force-polling`.
+4. **ASUS `ASUF1300` I2C4 Native GPIO Touchpad** *(requires custom PCI ID `0x51c58086`)*:
+   - Stock upstream `VoodooI2C` only matches Alder Lake-P I2C0–I2C3 (`0x51e8`–`0x51eb` via `0x51e88086&0xFFFCFFFF`) and **does not match I2C4 (`8086:51C5`)**, where the ASUS `ASUF1300` touchpad sits on the B1402CBA.
+   - **What we changed to make it work:**
+     1. Updated `VoodooI2C.kext` (+ `VoodooGPIO`, `VoodooI2CServices`, `VoodooInput`) and `VoodooI2CHID.kext` to upstream master CI `3e30404d` (includes PR `#595` level-low GPIO stall fix and Alder Lake GPIO updates).
+     2. Added **`0x51c58086`** to `IOKitPersonalities → VoodooI2CPCIAlderLakeController → IOPCIMatch` in [`EFI/OC/Kexts/VoodooI2C.kext/Contents/Info.plist`](EFI/OC/Kexts/VoodooI2C.kext/Contents/Info.plist#L580-L600) (exact diff in [`Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch`](Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch)):
+        ```xml
+        <key>IOPCIMatch</key>
+        <string>0x51e88086&amp;0xFFFCFFFF 0x51c58086 0x7acc8086&amp;0xFFFCFFFF 0x54e88086&amp;0xFFFCFFFF</string>
+        ```
+     3. Removed `-vi2c-force-polling` from `boot-args` so it runs in native GPIO interrupt mode (`INTC1055`, `gpioPin = 175`, `gpioIRQ = 8`).
+   - > [!NOTE]
+     > If you ever update `VoodooI2C.kext` in the future, remember to re-add `0x51c58086` to `VoodooI2CPCIAlderLakeController → IOPCIMatch` or the `ASUF1300` touchpad will not attach.
 5. **Patched `WhateverXe 0.8.7`** ([`kohakutiger/WhateverXe@fix/4628-s0ix-sleep`](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep)):
    - Display 13 S0ix wake-gate, `-wex-s0-csb-resync`, and `-wex-d13-dc9-pwroff`.
    - Native HDMI EDID sanitizer (`xtadg/WhateverXe@aa9ddc2`, fixes pinkish HDMI tint by clamping to 8-bit RGB ≤340 MHz while keeping Basic Audio).

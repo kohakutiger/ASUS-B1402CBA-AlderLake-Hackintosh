@@ -114,3 +114,4 @@ launchctl disable gui/$(id -u)/com.apple.photoanalysisd
 - [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) — VoodooI2C & VoodooI2CHID
 - [hieplpvip](https://github.com/hieplpvip/AsusSMC) — AsusSMC
 - [jigyanshu-codes](https://github.com/jigyanshu-codes/ASUS-X1504ZA-AlderLake-Hackintosh) — README template inspiration
+- **Gemini 4 Neon (Google Antigravity)** — assisted with diagnosing, patching, building, and verifying the hardware fixes in this repository (S0i3.0 Deep Idle sleep, 16 KB Lilu + ALC256 audio, AMFIAnchor migration, native GPIO `ASUF1300` touchpad, Display 13 HDMI RGB8 EDID fix, and native HDMI audio)

@@ -30,19 +30,19 @@ OpenCore EFI and custom driver patches for **ASUS ExpertBook B1402CBA** (Intel C
 ## Status Overview
 
 ### Working
-- **Intel UHD Graphics (`8086:4628`)**: Full Metal 2 acceleration, brightness control, hardware HEVC decode (`TGLVA`) via patched [WhateverXe 0.8.7](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep) + WhateverXe Graphics (signed & trusted via `AMFIAnchor` — AMFI stays enabled).
+- **Intel UHD Graphics (`8086:4628`)**: Full Metal 2 acceleration, brightness control, hardware HEVC decode (`TGLVA`) via patched [WhateverXe 0.9.0](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep-0.9.0) + WhateverXe Graphics `0.4.6` (signed & trusted via `AMFIAnchor` — AMFI stays enabled).
 - **External HDMI Video & Audio**: Fixed pinkish/purple HDMI color tint via Display 13 HDMI EDID 8-bit RGB ≤340 MHz sanitizer (`xtadg/WhateverXe@aa9ddc2`), and working native HDMI audio over Combo PHY 1 / DDI B (pin `0x06`) alongside internal Realtek ALC256.
 - **True S0i3.0 Deep Idle Sleep**: Verified `PC10 ≈ 96%`, `SLP_S0 ≈ 92.4%`, `S0i3.0` deep idle residency with 0 dark wakes (`S0ixStandby v0.6.17`, `DeepIdleInputWake v1.1.1`, `SSDT-DEEPIDLE.aml`, Ice Lake `Cpuid1Data`, Display 13 `-wex-d13-dc9-pwroff` + `-wex-s0-csb-resync`).
 - **Internal Audio (Speakers + Mic)**: Realtek ALC256 via `AppleALC 1.9.9` + `SimpleHDA 1.0.3` (`layout-id = 77`) + custom 16 KB `Lilu 1.7.3`; survives sleep/wake cleanly (`WakeVerbReinit`).
 - **Precision Touchpad (`ASUF1300`)**: Native GPIO interrupt mode (`gpioPin = 175`, `gpioIRQ = 8`, no `-vi2c-force-polling`) with full macOS multi-touch gestures via `VoodooI2C` (`3e30404d` + `0x51c58086` PCI ID).
-- **Wi-Fi, Bluetooth, AirDrop & Instant Hotspot**: `ForbiddenItlwm 0.7.0-beta.3` + `BTLEAdvFixup 0.9.12` + `IntelBluetoothFirmware` + `BlueToolFixup`.
+- **Wi-Fi, Bluetooth, AirDrop & Instant Hotspot**: `ForbiddenItlwm 0.7.0-beta.4` + `BTLEAdvFixup 0.9.13` + `IntelBluetoothFirmware 2.5.4` + `BlueToolFixup 2.7.3`.
 - **Ethernet**: Intel I219 via `IntelMausiEthernet`.
 - **USB Ports, Battery, Function Keys & Brightness Keys**: Mapped via `UTBMap.kext`, `SMCBatteryManager`, `AsusSMC`, `BrightnessKeys`.
 
 ### Known Limitations / Notes
 - **HDMI volume control**: Greyed out natively on macOS (same as real Macs). Use [MonitorControl](https://github.com/MonitorControl/MonitorControl) (DDC/CI) for monitors or [eqMac](https://eqmac.app/) for TVs.
 - **HDCP DRM over HDMI**: Not supported on Hackintosh iGPU (Safari Apple TV+ / Netflix DRM over external HDMI).
-- **Occasional upstream `WhateverXe 0.8.7` BCS/CoreImage GPU hangs**: Known upstream issue (`b00t0x/WhateverXe#234`, `#267`) on heavy Quick Look / Preview HEIC zoom; disabling `mediaanalysisd` and `photoanalysisd` (see Post-Install) avoids background hang storms.
+- **Occasional upstream `WhateverXe` BCS/CoreImage GPU hangs**: Known upstream issue (`b00t0x/WhateverXe#234`, `#267`) on heavy Quick Look / Preview HEIC zoom; disabling `mediaanalysisd` and `photoanalysisd` (see Post-Install) avoids background hang storms.
 - **macOS System Updates**: Temporarily remove `-btleadv -btleadvnodupfilter -btleadvlocalkeys -btleadvirklist` from `boot-args` for the update boot (per `ForbiddenItlwm` release notes).
 
 ---
@@ -66,11 +66,13 @@ Each major fix is tracked as its own commit in this repository:
      3. Removed `-vi2c-force-polling` from `boot-args` so it runs in native GPIO interrupt mode (`INTC1055`, `gpioPin = 175`, `gpioIRQ = 8`).
    - > [!NOTE]
      > If you ever update `VoodooI2C.kext` in the future, remember to re-add `0x51c58086` to `VoodooI2CPCIAlderLakeController → IOPCIMatch` or the `ASUF1300` touchpad will not attach.
-5. **Patched `WhateverXe 0.8.7`** ([`kohakutiger/WhateverXe@fix/4628-s0ix-sleep`](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep)):
+5. **Patched `WhateverXe 0.9.0`** ([`kohakutiger/WhateverXe@fix/4628-s0ix-sleep-0.9.0`](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep-0.9.0)):
+   - Rebased onto upstream `0.9.0` (Display 13 failed buffer allocation reporting, lid-open free pipe fix, USB-C DP Alt Mode boot support).
    - Display 13 S0ix wake-gate, `-wex-s0-csb-resync`, and `-wex-d13-dc9-pwroff`.
    - Native HDMI EDID sanitizer (`xtadg/WhateverXe@aa9ddc2`, fixes pinkish HDMI tint by clamping to 8-bit RGB ≤340 MHz while keeping Basic Audio).
    - Native HDMI audio (`-wex-hdmi-audio`, adapted from `jkbuha/WhateverXe` for Combo PHY 1 / DDI B pin `0x06`, CEA-861 HDMI Audio InfoFrame, D0 pin wake, and Intel `0x8086` codec filtering so Realtek ALC256 at `cad = 0` is untouched).
-6. **Wi-Fi & Bluetooth**: Updated to `ForbiddenItlwm 0.7.0-beta.3` + `BTLEAdvFixup 0.9.12` with Instant Hotspot and lid-wake flags.
+6. **Wi-Fi & Bluetooth**: Updated to `ForbiddenItlwm 0.7.0-beta.4` + `BTLEAdvFixup 0.9.13` + `IntelBluetoothFirmware 2.5.4` (USB idle suspend, `bluetoothd` toggle fix, BT mouse/keyboard `-btleadvirklist` reconnect fix, 80 MHz SGI AirDrop, Tahoe `26.7.4` verified).
+7. **OpCore-Simplify 12th Gen+ Laptop Quirk**: Set `Booter → Quirks → DevirtualiseMmio = False` per `lzhoang2801/OpCore-Simplify@662067b`.
 
 ---
 

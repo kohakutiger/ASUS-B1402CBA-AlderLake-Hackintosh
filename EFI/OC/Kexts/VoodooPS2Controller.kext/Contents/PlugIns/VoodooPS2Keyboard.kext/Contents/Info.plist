@@ -280,10 +280,12 @@
 					<key>Breakless PS2</key>
 					<array>
 						<string>;Items must be strings in the form of breaklessscan (in hex)</string>
+						<string>e06e;ASUS B1402CBA F8 (Win+P) holds Win until Fn release</string>
 					</array>
 					<key>Custom ADB Map</key>
 					<array>
 						<string>;Items must be strings in the form of scanfrom=adbto (in hex)</string>
+						<string>e06e=70;ASUS B1402CBA F8 (Win+P) -&gt; Video Mirror</string>
 					</array>
 					<key>Custom PS2 Map</key>
 					<array>
@@ -295,18 +297,55 @@
 					<integer>250</integer>
 					<key>LogScanCodes</key>
 					<integer>0</integer>
+					<key>Macro Inversion</key>
+					<array>
+						<string>;ASUS B1402CBA F8 (Display Switch: Win+P -&gt; e06e / e0ee)</string>
+						<data>
+						//8CbgAAAAACWwEZ
+						</data>
+						<data>
+						//8C7gAAAAAC2wGZ
+						</data>
+						<data>
+						//8C7gAAAAABmQLb
+						</data>
+						<string>;ASUS B1402CBA F11 (Screenshot Snip: Win+Shift+S -&gt; e06f / e0ef)</string>
+						<data>
+						//8CbwAAAAACWwEqAR8=
+						</data>
+						<data>
+						//8C7wAAAAABnwGqAts=
+						</data>
+						<data>
+						//8C7wAAAAABnwLbAao=
+						</data>
+						<data>
+						//8C7wAAAAAC2wGqAZ8=
+						</data>
+						<data>
+						//8C7wAAAAAC2wGfAao=
+						</data>
+						<data>
+						//8C7wAAAAABqgLbAZ8=
+						</data>
+						<data>
+						//8C7wAAAAABqgGfAts=
+						</data>
+					</array>
 					<key>Make Application key into Apple Fn key</key>
 					<false/>
 					<key>Make Application key into right windows</key>
 					<true/>
 					<key>Make right modifier keys into Hangul and Hanja</key>
 					<false/>
+					<key>MaximumMacroTime</key>
+					<integer>35000000</integer>
 					<key>SleepPressTime</key>
 					<integer>0</integer>
 					<key>Swap capslock and left control</key>
 					<false/>
 					<key>Swap command and option</key>
-					<false/>
+					<true/>
 					<key>Use ISO layout keyboard</key>
 					<false/>
 					<key>alt_handler_id</key>

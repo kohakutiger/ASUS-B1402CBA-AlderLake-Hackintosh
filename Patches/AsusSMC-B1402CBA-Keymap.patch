@@ -1,0 +1,155 @@
+diff --git a/AsusSMC/AsusSMC.cpp b/AsusSMC/AsusSMC.cpp
+index c3c3fc5..4ac4aed 100755
+--- a/AsusSMC/AsusSMC.cpp
++++ b/AsusSMC/AsusSMC.cpp
+@@ -96,6 +96,7 @@ bool AsusSMC::start(IOService *provider) {
+ 
+     extern kmod_info_t kmod_info;
+     setProperty("AsusSMC-Version", kmod_info.version);
++    setProperty("AsusSMCBuild", "b1402cba-keymap");
+ #ifdef DEBUG
+     setProperty("AsusSMC-Build", "Debug");
+ #else
+@@ -480,6 +481,12 @@ bool AsusSMC::refreshFan() {
+ }
+ 
+ void AsusSMC::handleMessage(int code) {
++    lastWmiKey = static_cast<uint32_t>(code);
++    wmiKeyCount++;
++    char keyBuf[64];
++    snprintf(keyBuf, sizeof(keyBuf), "last=0x%X count=%u", lastWmiKey, wmiKeyCount);
++    setProperty("AsusSMCKey", keyBuf);
++
+     switch (code) {
+         case 0x57: // AC disconnected
+         case 0x58: // AC connected
+@@ -539,15 +546,30 @@ void AsusSMC::handleMessage(int code) {
+             setProperty("IsALSEnabled", isALSEnabled);
+             break;
+ 
++        case 0x7C: // F9 Mic icon -> macOS Dictation / Siri (MacBook Neo mic key)
++            dispatchCSMRReport(kHIDUsage_Csmr_VoiceCommand);
++            break;
++
+         case 0x7D: // Airplane mode
+             toggleAirplaneMode();
+             break;
+ 
+-        case 0xC6:
+-        case 0xC7: // ALS Notifcations
++        case 0x86: // F12 overlapping-windows icon (MyASUS) -> Mission Control
++            dispatchCSMRReport(kHIDUsage_Csmr_ACDesktopShowAllWindows);
++            break;
++
++        case 0xC6: // ALS Notification
+             // ignore
+             break;
+ 
++        case 0xC7: // F7 (blank on non-backlit B1402CBA) -> Play / Pause
++            if (hasKeyboardBacklight) {
++                // Keep quiet on backlit models
++            } else {
++                dispatchCSMRReport(kHIDUsage_Csmr_PlayOrPause);
++            }
++            break;
++
+         case 0xC5: // Keyboard Backlight Down
+             if (hasKeyboardBacklight) {
+                 dispatchTCReport(kHIDUsage_AV_TopCase_IlluminationDown);
+diff --git a/AsusSMC/AsusSMC.hpp b/AsusSMC/AsusSMC.hpp
+index 0c69ddb..bad2345 100644
+--- a/AsusSMC/AsusSMC.hpp
++++ b/AsusSMC/AsusSMC.hpp
+@@ -142,6 +142,8 @@ private:
+     bool isBatteryRSOCAvailable {false};
+ 
+     uint32_t panelBrightnessLevel {16};
++    uint32_t lastWmiKey {0};
++    uint32_t wmiKeyCount {0};
+     char backlightEntry[1000];
+ 
+     int checkBacklightEntry();
+diff --git a/Global/HIDReport.hpp b/Global/HIDReport.hpp
+index 52422b6..793eda4 100644
+--- a/Global/HIDReport.hpp
++++ b/Global/HIDReport.hpp
+@@ -71,6 +71,49 @@ private:
+     uint8_t keys_[32];
+ };
+ 
++class __attribute__((packed)) keys16 final {
++public:
++    keys16(void) : keys_{} {}
++
++    void clear(void) {
++        memset(keys_, 0, sizeof(keys_));
++    }
++
++    void insert(uint16_t key) {
++        if (!exists(key)) {
++            for (auto&& k : keys_) {
++                if (k == 0) {
++                    k = key;
++                    return;
++                }
++            }
++        }
++    }
++
++    void erase(uint16_t key) {
++        for (auto&& k : keys_) {
++            if (k == key) {
++                k = 0;
++            }
++        }
++    }
++
++    bool exists(uint16_t key) const {
++        for (const auto& k : keys_) {
++            if (k == key) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    bool operator==(const keys16& other) const { return (memcmp(this, &other, sizeof(*this)) == 0); }
++    bool operator!=(const keys16& other) const { return !(*this == other); }
++
++private:
++    uint16_t keys_[16];
++};
++
+ class __attribute__((packed)) consumer_input final {
+ public:
+     consumer_input(void) : report_id_(2) {}
+@@ -81,7 +124,7 @@ private:
+     uint8_t report_id_ __attribute__((unused));
+ 
+ public:
+-    keys keys;
++    keys16 keys;
+ };
+ 
+ class __attribute__((packed)) apple_vendor_top_case_input final {
+diff --git a/VirtualAppleKeyboard/VirtualAppleKeyboard.cpp b/VirtualAppleKeyboard/VirtualAppleKeyboard.cpp
+index 0d82cb1..dc795a7 100644
+--- a/VirtualAppleKeyboard/VirtualAppleKeyboard.cpp
++++ b/VirtualAppleKeyboard/VirtualAppleKeyboard.cpp
+@@ -43,12 +43,12 @@ const uint8_t virt_reportDescriptor[] = {
+     0xa1, 0x01,       // Collection (Application)
+     0x85, 0x02,       //   Report Id (2)
+     0x05, 0x0c,       //   Usage Page (Consumer)
+-    0x95, 0x20,       //   Report Count............ (32)
+-    0x75, 0x08,       //   Report Size............. (8)
++    0x95, 0x10,       //   Report Count............ (16)
++    0x75, 0x10,       //   Report Size............. (16)
+     0x15, 0x00,       //   Logical Minimum......... (0)
+-    0x26, 0xff, 0x00, //   Logical Maximum......... (255)
++    0x26, 0xff, 0x03, //   Logical Maximum......... (1023)
+     0x19, 0x00,       //   Usage Minimum........... (0)
+-    0x29, 0xff,       //   Usage Maximum........... (255)
++    0x2a, 0xff, 0x03, //   Usage Maximum........... (1023)
+     0x81, 0x00,       //   Input...................(Data, Array, Absolute)
+     0xc0,             // End Collection
+ 

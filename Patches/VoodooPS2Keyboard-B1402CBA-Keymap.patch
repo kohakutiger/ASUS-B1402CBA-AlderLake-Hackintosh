@@ -1,0 +1,70 @@
+diff --git a/VoodooPS2Keyboard/VoodooPS2Keyboard.cpp b/VoodooPS2Keyboard/VoodooPS2Keyboard.cpp
+index fe47247..16bee57 100644
+--- a/VoodooPS2Keyboard/VoodooPS2Keyboard.cpp
++++ b/VoodooPS2Keyboard/VoodooPS2Keyboard.cpp
+@@ -1547,6 +1547,24 @@ bool ApplePS2Keyboard::dispatchKeyboardEventWithPacket(const UInt8* packet)
+             }
+             break;
+                 
++        case 0x016f:    // ASUS B1402CBA F11 (Win+Shift+S inverted macro) -> Cmd+Shift+4 (Area Screenshot Snip)
++            keyCode = 0;
++            if (goingDown)
++            {
++                dispatchKeyboardEventX(0x37, true,  now_abs);
++                now_abs += 10000;
++                dispatchKeyboardEventX(0x38, true,  now_abs);
++                now_abs += 10000;
++                dispatchKeyboardEventX(0x15, true,  now_abs);
++                now_abs += 10000;
++                dispatchKeyboardEventX(0x15, false, now_abs);
++                now_abs += 10000;
++                dispatchKeyboardEventX(0x38, false, now_abs);
++                now_abs += 10000;
++                dispatchKeyboardEventX(0x37, false, now_abs);
++            }
++            break;
++
+         case 0x015f:    // sleep
+             keyCode = 0;
+             if (goingDown)
+@@ -1589,7 +1607,40 @@ bool ApplePS2Keyboard::dispatchKeyboardEventWithPacket(const UInt8* packet)
+         case 0x0137:    // prt sc/sys rq
+         {
+             if (!_remapPrntScr)
++            {
++                bool hasCtrlAltWin = checkModifierStateAny(kMaskLeftControl|kMaskRightControl|kMaskLeftAlt|kMaskRightAlt|kMaskLeftWindows|kMaskRightWindows);
++                if (!hasCtrlAltWin)
++                {
++                    bool hasShift = checkModifierStateAny(kMaskLeftShift|kMaskRightShift);
++                    keyCode = 0;
++                    if (goingDown)
++                    {
++                        if (hasShift)
++                        {
++                            // Shift+PrtSc -> Cmd+Shift+5 (Screenshot & Recording HUD)
++                            dispatchKeyboardEventX(0x37, true,  now_abs);
++                            now_abs += 10000;
++                            dispatchKeyboardEventX(0x17, true,  now_abs);
++                            now_abs += 10000;
++                            dispatchKeyboardEventX(0x17, false, now_abs);
++                            now_abs += 10000;
++                            dispatchKeyboardEventX(0x37, false, now_abs);
++                        }
++                        else
++                        {
++                            // PrtSc -> Cmd+Space (Spotlight Search)
++                            dispatchKeyboardEventX(0x37, true,  now_abs);
++                            now_abs += 10000;
++                            dispatchKeyboardEventX(0x31, true,  now_abs);
++                            now_abs += 10000;
++                            dispatchKeyboardEventX(0x31, false, now_abs);
++                            now_abs += 10000;
++                            dispatchKeyboardEventX(0x37, false, now_abs);
++                        }
++                    }
++                }
+                 break;
++            }
+ 
+             /* Supported Voodoo PrntScr Key combinations:
+                PrntScr            Enable/Disable touchpad

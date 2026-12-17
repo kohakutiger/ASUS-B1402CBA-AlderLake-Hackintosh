@@ -1478,7 +1478,7 @@
 			<key>LauncherPath</key>
 			<string>Default</string>
 			<key>PickerAttributes</key>
-			<integer>17</integer>
+			<integer>145</integer>
 			<key>PickerAudioAssist</key>
 			<false/>
 			<key>PickerMode</key>
@@ -1486,7 +1486,7 @@
 			<key>PickerVariant</key>
 			<string>Auto</string>
 			<key>PollAppleHotKeys</key>
-			<false/>
+			<true/>
 			<key>ShowPicker</key>
 			<true/>
 			<key>TakeoffDelay</key>
@@ -1511,7 +1511,7 @@
 			<key>SysReport</key>
 			<false/>
 			<key>Target</key>
-			<integer>3</integer>
+			<integer>0</integer>
 		</dict>
 		<key>Entries</key>
 		<array/>
@@ -1622,7 +1622,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -btleadv -btleadvnodupfilter -btleadvlocalkeys -btleadvirklist -itlwmlidwake -lilubetaall ctrsmt=full iahda-lang=en -wex-s0-csb-resync -wex-audio-wake -wex-audio-pinbuf -wex-dp-audio -wex-hdmi-audio -s0ixd3 -s0ixrefclk -s0ixhdapm s0ixhdapg=0 -s0ixlans0ix -s0ixl12 -s0ixclkpm s0ixfn=0x198 -tgldmicadlsvc ps2rst=1 ps2kbdonly=1</string>
+				<string>debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -btleadv -btleadvnodupfilter -btleadvlocalkeys -btleadvirklist -itlwmlidwake -lilubetaall ctrsmt=full iahda-lang=en -wex-s0-csb-resync -wex-audio-wake -wex-audio-pinbuf -wex-dp-audio -wex-hdmi-audio -s0ixd3 -s0ixrefclk -s0ixhdapm s0ixhdapg=0 -s0ixlans0ix -s0ixl12 -s0ixclkpm s0ixfn=0x198 -tgldmicadlsvc ps2rst=1 ps2kbdonly=1</string>
 				<key>csr-active-config</key>
 				<data>
 				AwoAAA==
@@ -1912,7 +1912,7 @@
 			<key>GopPassThrough</key>
 			<string>Disabled</string>
 			<key>IgnoreTextInGraphics</key>
-			<false/>
+			<true/>
 			<key>InitialMode</key>
 			<string>Auto</string>
 			<key>ProvideConsoleGop</key>
@@ -1926,7 +1926,7 @@
 			<key>Resolution</key>
 			<string>Max</string>
 			<key>SanitiseClearScreen</key>
-			<false/>
+			<true/>
 			<key>TextRenderer</key>
 			<string>BuiltinGraphics</string>
 			<key>UIScale</key>

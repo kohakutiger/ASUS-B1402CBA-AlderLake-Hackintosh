@@ -58,14 +58,14 @@ OpenCore EFI and custom driver patches for **ASUS ExpertBook B1402CBA** (Intel C
 
 Each major fix is tracked in this repository and exported under [`Patches/`](Patches/):
 
-1. **Audio Output (`IOAudioHDA 1.0.4` replacing `AppleALC + SimpleHDA`)** — [`Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch`](Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch):
-   - Disabled `AppleALC.kext` and `SimpleHDA.kext` and switched to patched [`chris1111/IOAudioHDA`](https://github.com/chris1111/IOAudioHDA) (`iahda-lang=en`, matches Alder Lake-P HDA `8086:51C8` class `0x040100` + Realtek ALC256 + Intel Display Audio `8086:281C`).
+1. **Audio Output (`IOAudioHDA` rebased onto `1acd962`, replacing `AppleALC + SimpleHDA`)** — [`Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch`](Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch) ([upstream PR #4](https://github.com/chris1111/IOAudioHDA/pull/4)):
+   - Disabled `AppleALC.kext` and `SimpleHDA.kext` and switched to patched [`chris1111/IOAudioHDA`](https://github.com/chris1111/IOAudioHDA) (`iahda-lang=en`, matches Alder Lake-P HDA `8086:51C8` class `0x040100` + Realtek ALC256 + Intel Display Audio `8086:281C`, includes `1acd962`'s `quietOutputs()` anti-pop on sleep/restart).
    - **Full S0i3 sleep/wake recovery for both Speakers & HDMI:**
      - Registers `PMRootDomain` sleep/wake interest alongside `performPowerStateChange`.
      - Clears Intel `VS_D0I3C` (`0x104A` bit 2) and `CGCTL` `MISCBDCGE` (`PCI 0x48` bit 6) around HDA `CRST` reset and codec setup on wake.
      - Pulses Display 13 `AUDIO_PIN_BUF_CTL` (`0x48414` bit 31) and `HSW_AUD_CHICKENBIT` (`0x65F10` bit 15, matching Linux `i915`'s `intel_audio_codec_wake_override`) around wake reset so Intel HDMI Codec 2 answers `STATESTS`, with automatic retry on `kIOMessageSystemHasPoweredOn` if display wells wake late.
      - Guards `sendCommand()` with `liveCodecMask` so sending a verb to an absent codec can never wedge `ICIS.ICB = 1` and break Realtek speakers.
-2. **Built-in Intel SST Microphone Array (`TGLDmic-Enhanced`)** — [`Patches/TGLDmic-Enhanced-B1402CBA-Wake-DEVC.patch`](Patches/TGLDmic-Enhanced-B1402CBA-Wake-DEVC.patch):
+2. **Built-in Intel SST Microphone Array (`TGLDmic-Enhanced`)** — [`Patches/TGLDmic-Enhanced-B1402CBA-Wake-DEVC.patch`](Patches/TGLDmic-Enhanced-B1402CBA-Wake-DEVC.patch) ([upstream PR #3](https://github.com/rodrigosalesf/TGLDmic-Enhanced/pull/3)):
    - Verified via ACPI `NHLT` (`nhlt.aml`) that the B1402CBA internal mic array is wired to Intel SST PDM/DMIC (`8086:AE20`, 2ch, 48 kHz, 32-bit `S32_LE`, `ch_mask=0x3`), not Realtek ALC256 Pin `0x12`.
    - Patched [`rodrigosalesf/TGLDmic-Enhanced`](https://github.com/rodrigosalesf/TGLDmic-Enhanced) (`-tgldmicadlsvc`) with pinned Intel-signed `sof-adl.ri`:
      - Allowlisted ASUS B1402CBA subsystem ID (`0x15c31043`).
@@ -81,16 +81,17 @@ Each major fix is tracked in this repository and exported under [`Patches/`](Pat
    - Added `ps2rst=1 ps2kbdonly=1` to `boot-args` so `VoodooPS2Controller` skips the 8042 wake self-test reset (`0xAA`/`0xAB`/`0xA9`) and PS/2 AUX/Mux probing on S0i3 wake (keeping the built-in keyboard alive after sleep).
 5. **S0i3.0 Deep Idle Sleep**: `S0ixStandby v0.6.17`, `DeepIdleInputWake v1.1.1`, `SSDT-DEEPIDLE.aml`, Ice Lake `Cpuid1Data`, and `-wex-s0-csb-resync`.
 6. **AMFIAnchor Migration**: Replaced `AMFIPass.kext` (disabled) with `AMFIAnchor 0.1.2` + `AMFIAnchorInjector 1.0.0` so macOS AMFI remains enforced while trusting the WhateverXe Graphics signing CA.
-7. **ASUS `ASUF1300` I2C4 Native GPIO Touchpad** *(requires custom PCI ID `0x51c58086`)* — [`Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch`](Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch):
-   - Stock upstream `VoodooI2C` only matches Alder Lake-P I2C0–I2C3 (`0x51e8`–`0x51eb` via `0x51e88086&0xFFFCFFFF`) and **does not match I2C4 (`8086:51C5`)**, where the ASUS `ASUF1300` touchpad sits on the B1402CBA.
+7. **ASUS `ASUF1300` I2C4 Native GPIO Touchpad** *(requires fixing broken `0x51c58086&0xFFFCFFFF` bitmask)* — [`Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch`](Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch) ([upstream PR #603](https://github.com/VoodooI2C/VoodooI2C/pull/603)):
+   - Stock upstream `VoodooI2C` had a broken `IOPCIMatch` bitmask (`0x51c58086&0xFFFCFFFF`, which mathematically evaluates to false for every PCI ID since `0xFFFC` clears bit 0 while `0x51c5` has bit 0 set), preventing `VoodooI2CPCIController` from matching Alder Lake-P I2C4 (`8086:51C5`).
    - Added `0x51c58086` to `VoodooI2CPCIAlderLakeController → IOPCIMatch` in `VoodooI2C.kext/Contents/Info.plist` (`3e30404d`) and removed `-vi2c-force-polling` so it runs in native GPIO interrupt mode (`INTC1055`, `gpioPin = 175`, `gpioIRQ = 8`).
    - > [!NOTE]
      > If you ever update `VoodooI2C.kext`, remember to re-add `0x51c58086` to `VoodooI2CPCIAlderLakeController → IOPCIMatch` or the `ASUF1300` touchpad will not attach.
 8. **Patched `WhateverXe 0.9.0`** ([`kohakutiger/WhateverXe@fix/4628-s0ix-sleep-0.9.0`](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep-0.9.0)):
    - Display 13 S0ix wake-gate & `-wex-s0-csb-resync`, HDMI EDID 8-bit RGB ≤340 MHz sanitizer (`xtadg/WhateverXe@aa9ddc2`), and `-wex-hdmi-audio` / `-wex-audio-wake` / `-wex-audio-pinbuf`.
 9. **Wi-Fi & Bluetooth**: `ForbiddenItlwm 0.7.0-beta.4` + `BTLEAdvFixup 0.9.13` + `IntelBluetoothFirmware 2.5.4` + `BlueToolFixup 2.7.3` + `DevirtualiseMmio = False`.
-10. **Touch ID (`NativeTouchID 1.0.0` + `focaltech_moc` Match-on-Chip Driver)** ([`kohakutiger/NativeTouchID@feat/focaltech-moc`](https://github.com/kohakutiger/NativeTouchID/tree/feat/focaltech-moc)):
+10. **Touch ID (`NativeTouchID 1.0.0` + `focaltech_moc` Match-on-Chip Driver)** ([`kohakutiger/NativeTouchID@feat/focaltech-moc`](https://github.com/kohakutiger/NativeTouchID/tree/feat/focaltech-moc), [upstream PR #1](https://github.com/lzhoang2801/NativeTouchID/pull/1)):
     - Dual-boot-safe Match-on-Chip driver for FocalTech FT9349 ESS (`2808:a959`) with per-slot management (`sudo ntidctl slots` / `delete-slot`).
+11. **Clean Apple Logo Boot**: Removed `-v`, set `Misc → Debug → Target = 0`, `PickerAttributes = 145`, `PollAppleHotKeys = True` (hold `⌘V` for one-off verbose boot), `IgnoreTextInGraphics = True`, and `SanitiseClearScreen = True`.
 
 ---
 

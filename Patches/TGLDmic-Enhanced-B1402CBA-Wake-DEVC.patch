@@ -98,3 +98,15 @@ index c602df7..2445252 100644
          return kIOReturnSuccess;
      }
      if (self->streaming || self->setupDone) self->pipelineStop();
+diff --git a/tests/host_checks.cpp b/tests/host_checks.cpp
+index f169c37..05009b1 100644
+--- a/tests/host_checks.cpp
++++ b/tests/host_checks.cpp
+@@ -5,6 +5,7 @@
+ using namespace Enhanced;
+ int main() {
+     assert(adlBootCandidate(0x51c88086, 0x16161025, 525056, true));
++    assert(adlBootCandidate(0x51c88086, 0x15c31043, 525056, true));
+     assert(!adlBootCandidate(0x51c88086, 0x16161025, 525056, false));
+     assert(!adlBootCandidate(0x51c88086, 0x16271025, 525056, true));
+     assert(!adlBootCandidate(0x51c88086, 0x16161025, 0, true));

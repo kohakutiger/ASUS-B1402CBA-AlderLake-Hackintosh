@@ -579,7 +579,7 @@
 				<key>BundlePath</key>
 				<string>BTLEAdvFixup.kext</string>
 				<key>Comment</key>
-				<string>V0.9.12</string>
+				<string>V0.9.14</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -633,7 +633,7 @@
 				<key>BundlePath</key>
 				<string>ForbiddenItlwm.kext</string>
 				<key>Comment</key>
-				<string>V0.7.0-beta.3</string>
+				<string>V0.8.0-alpha.1</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1083,7 +1083,7 @@
 				<key>BundlePath</key>
 				<string>S0ixStandby.kext</string>
 				<key>Comment</key>
-				<string>S0ixStandby v0.6.16 - Modern Standby Deep Idle</string>
+				<string>S0ixStandby v0.10.14 - Modern Standby Deep Idle</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1119,7 +1119,7 @@
 				<key>BundlePath</key>
 				<string>IOAudioHDA.kext</string>
 				<key>Comment</key>
-				<string>IOAudioHDA 1.0.4</string>
+				<string>IOAudioHDA 2.0.0</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>

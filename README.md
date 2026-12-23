@@ -33,14 +33,14 @@ OpenCore EFI and custom driver patches for **ASUS ExpertBook B1402CBA** (Intel C
 
 ### Working
 - **Intel UHD Graphics (`8086:4628`)**: Full Metal 2 acceleration, brightness control, hardware HEVC decode (`TGLVA`) via patched [WhateverXe 0.9.0](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep-0.9.0) + WhateverXe Graphics `0.4.6` (signed & trusted via `AMFIAnchor` — AMFI stays enabled).
-- **External HDMI Video & Audio**: Fixed pinkish/purple HDMI color tint via Display 13 HDMI EDID 8-bit RGB ≤340 MHz sanitizer (`xtadg/WhateverXe@aa9ddc2`), clean post-sleep HDMI display (removed `-wex-d13-dc9-pwroff`), and working native HDMI audio over Intel Display Audio (`8086:281C`) via patched `IOAudioHDA 1.0.4` (including after sleep/wake).
-- **Internal Audio (Speakers + Headphones)**: Realtek ALC256 via patched **`IOAudioHDA 1.0.4`** (replaced `AppleALC + SimpleHDA`; native macOS volume control and jack detection, survives sleep/wake cleanly).
+- **External HDMI Video & Audio**: Fixed pinkish/purple HDMI color tint via Display 13 HDMI EDID 8-bit RGB ≤340 MHz sanitizer (`xtadg/WhateverXe@aa9ddc2`), clean post-sleep HDMI display (removed `-wex-d13-dc9-pwroff`), and working native HDMI audio over Intel Display Audio (`8086:281C`) via patched `IOAudioHDA 2.0.0` (including after sleep/wake).
+- **Internal Audio (Speakers + Headphones)**: Realtek ALC256 via patched **`IOAudioHDA 2.0.0`** (replaced `AppleALC + SimpleHDA`; 24-bit analog PCM, native macOS volume control and jack detection, survives sleep/wake cleanly).
 - **Built-in Microphone Array (Intel SST DMIC `8086:AE20`)**: Working native macOS `Internal Microphone` (48 kHz stereo) via patched **`TGLDmic-Enhanced`** (`TGLDmic.kext` + `PostInstall/TGLDmic.driver` CoreAudio HAL) with on-demand SOF DSP boot/power-down, concurrent playback with `IOAudioHDA` speakers, and full sleep/wake recovery.
-- **S0i3.0 Deep Idle Sleep & Wake**: Clean wake across **HDMI video, speakers, HDMI audio, built-in mic, keyboard, touchpad, and brightness keys** (`S0ixStandby v0.6.17`, `DeepIdleInputWake v1.1.1`, `SSDT-DEEPIDLE.aml`, Ice Lake `Cpuid1Data`, `ps2rst=1 ps2kbdonly=1`, Display 13 audio wake pulse in `IOAudioHDA`, persistent `<4GB` DMA buffers in `TGLDmic`).
+- **S0i3.0 Deep Idle Sleep & Wake**: Clean wake across **HDMI video, speakers, HDMI audio, built-in mic, keyboard, touchpad, and brightness keys** (`S0ixStandby v0.10.14`, `DeepIdleInputWake v1.1.1`, `SSDT-DEEPIDLE.aml`, Ice Lake `Cpuid1Data`, `ps2rst=1 ps2kbdonly=1`, Display 13 audio wake pulse in `IOAudioHDA`, persistent `<4GB` DMA buffers in `TGLDmic`).
 - **Permanent MacBook-Style Keyboard, Fn Keys & Brightness**: Zero third-party utilities required — `Alt`/`Win` swapped to `⌘`/`⌥`, working `F4`/`F5` brightness (`SSDT-BRTN.aml`), `F6` Touchpad toggle, `F7` Play/Pause, `F8` Video Mirror, `F9` Dictation/Siri, `F11` Area Screenshot (`⌘⇧4`), `F12` Mission Control, `Prt Sc` Spotlight (`⌘ Space`) / `Shift+Prt Sc` Screenshot HUD (`⌘⇧5`), and `Delete` (`⌦`) in Finder via `NSUserKeyEquivalents`.
 - **Precision Touchpad (`ASUF1300`)**: Native GPIO interrupt mode (`gpioPin = 175`, `gpioIRQ = 8`, no `-vi2c-force-polling`) with full macOS multi-touch gestures via `VoodooI2C` (`3e30404d` + `0x51c58086` PCI ID).
 - **Touch ID (`FocalTech FT9349 ESS`, `2808:A959`)**: Native macOS Touch ID enrollment in System Settings, Terminal `sudo` Touch ID, System Settings authorization, Passwords/Passkeys, and LocalAuthentication app prompts via `NativeTouchID.kext 1.0.0` + custom [`focaltech_moc`](https://github.com/kohakutiger/NativeTouchID/tree/feat/focaltech-moc) Match-on-Chip daemon driver (dual-boot safe; manages on-chip slots without mass-erase).
-- **Wi-Fi, Bluetooth, AirDrop & Instant Hotspot**: `ForbiddenItlwm 0.7.0-beta.4` + `BTLEAdvFixup 0.9.13` + `IntelBluetoothFirmware 2.5.4` + `BlueToolFixup 2.7.3`.
+- **Wi-Fi, Bluetooth, AirDrop & Instant Hotspot**: `ForbiddenItlwm 0.8.0-alpha.1` + `BTLEAdvFixup 0.9.14` + `IntelBluetoothFirmware 2.5.4` + `BlueToolFixup 2.7.3`.
 - **Ethernet**: Intel I219 via `IntelMausiEthernet`.
 - **USB Ports & Battery**: Mapped via `UTBMap.kext` and `SMCBatteryManager`.
 
@@ -58,8 +58,8 @@ OpenCore EFI and custom driver patches for **ASUS ExpertBook B1402CBA** (Intel C
 
 Each major fix is tracked in this repository and exported under [`Patches/`](Patches/):
 
-1. **Audio Output (`IOAudioHDA` rebased onto `1acd962`, replacing `AppleALC + SimpleHDA`)** — [`Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch`](Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch) ([upstream PR #4](https://github.com/chris1111/IOAudioHDA/pull/4)):
-   - Disabled `AppleALC.kext` and `SimpleHDA.kext` and switched to patched [`chris1111/IOAudioHDA`](https://github.com/chris1111/IOAudioHDA) (`iahda-lang=en`, matches Alder Lake-P HDA `8086:51C8` class `0x040100` + Realtek ALC256 + Intel Display Audio `8086:281C`, includes `1acd962`'s `quietOutputs()` anti-pop on sleep/restart).
+1. **Audio Output (`IOAudioHDA 2.0.0` with Gen12/13-scoped Alder Lake patch, replacing `AppleALC + SimpleHDA`)** — [`Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch`](Patches/IOAudioHDA-B1402CBA-ADL-HDMI-Wake.patch) ([upstream PR #4](https://github.com/chris1111/IOAudioHDA/pull/4)):
+   - Disabled `AppleALC.kext` and `SimpleHDA.kext` and switched to patched [`chris1111/IOAudioHDA`](https://github.com/chris1111/IOAudioHDA) (`v2.0.0`, `iahda-lang=en`, 24-bit analog PCM, matches Alder Lake-P HDA `8086:51C8` class `0x040100` + Realtek ALC256 + Intel Display Audio `8086:281C`, includes `quietOutputs()` anti-pop on sleep/restart).
    - **Full S0i3 sleep/wake recovery for both Speakers & HDMI:**
      - Registers `PMRootDomain` sleep/wake interest alongside `performPowerStateChange`.
      - Clears Intel `VS_D0I3C` (`0x104A` bit 2) and `CGCTL` `MISCBDCGE` (`PCI 0x48` bit 6) around HDA `CRST` reset and codec setup on wake.
@@ -79,7 +79,7 @@ Each major fix is tracked in this repository and exported under [`Patches/`](Pat
 4. **Post-Sleep HDMI & Keyboard Fixes**:
    - Removed `-wex-d13-dc9-pwroff` from `boot-args` (prevented Display 13 power-well teardown from restoring only eDP and leaving vertical stripes on external HDMI after wake).
    - Added `ps2rst=1 ps2kbdonly=1` to `boot-args` so `VoodooPS2Controller` skips the 8042 wake self-test reset (`0xAA`/`0xAB`/`0xA9`) and PS/2 AUX/Mux probing on S0i3 wake (keeping the built-in keyboard alive after sleep).
-5. **S0i3.0 Deep Idle Sleep**: `S0ixStandby v0.6.17`, `DeepIdleInputWake v1.1.1`, `SSDT-DEEPIDLE.aml`, Ice Lake `Cpuid1Data`, and `-wex-s0-csb-resync`.
+5. **S0i3.0 Deep Idle Sleep**: `S0ixStandby v0.10.14`, `DeepIdleInputWake v1.1.1`, `SSDT-DEEPIDLE.aml`, Ice Lake `Cpuid1Data`, and `-wex-s0-csb-resync`.
 6. **AMFIAnchor Migration**: Replaced `AMFIPass.kext` (disabled) with `AMFIAnchor 0.1.2` + `AMFIAnchorInjector 1.0.0` so macOS AMFI remains enforced while trusting the WhateverXe Graphics signing CA.
 7. **ASUS `ASUF1300` I2C4 Native GPIO Touchpad** *(requires fixing broken `0x51c58086&0xFFFCFFFF` bitmask)* — [`Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch`](Patches/VoodooI2C-ADL-I2C4-0x51c58086.patch) ([upstream PR #603](https://github.com/VoodooI2C/VoodooI2C/pull/603)):
    - Stock upstream `VoodooI2C` had a broken `IOPCIMatch` bitmask (`0x51c58086&0xFFFCFFFF`, which mathematically evaluates to false for every PCI ID since `0xFFFC` clears bit 0 while `0x51c5` has bit 0 set), preventing `VoodooI2CPCIController` from matching Alder Lake-P I2C4 (`8086:51C5`).
@@ -88,7 +88,7 @@ Each major fix is tracked in this repository and exported under [`Patches/`](Pat
      > If you ever update `VoodooI2C.kext`, remember to re-add `0x51c58086` to `VoodooI2CPCIAlderLakeController → IOPCIMatch` or the `ASUF1300` touchpad will not attach.
 8. **Patched `WhateverXe 0.9.0`** ([`kohakutiger/WhateverXe@fix/4628-s0ix-sleep-0.9.0`](https://github.com/kohakutiger/WhateverXe/tree/fix/4628-s0ix-sleep-0.9.0)):
    - Display 13 S0ix wake-gate & `-wex-s0-csb-resync`, HDMI EDID 8-bit RGB ≤340 MHz sanitizer (`xtadg/WhateverXe@aa9ddc2`), and `-wex-hdmi-audio` / `-wex-audio-wake` / `-wex-audio-pinbuf`.
-9. **Wi-Fi & Bluetooth**: `ForbiddenItlwm 0.7.0-beta.4` + `BTLEAdvFixup 0.9.13` + `IntelBluetoothFirmware 2.5.4` + `BlueToolFixup 2.7.3` + `DevirtualiseMmio = False`.
+9. **Wi-Fi & Bluetooth**: `ForbiddenItlwm 0.8.0-alpha.1` + `BTLEAdvFixup 0.9.14` + `IntelBluetoothFirmware 2.5.4` + `BlueToolFixup 2.7.3` + `DevirtualiseMmio = False`.
 10. **Touch ID (`NativeTouchID 1.0.0` + `focaltech_moc` Match-on-Chip Driver)** ([`kohakutiger/NativeTouchID@feat/focaltech-moc`](https://github.com/kohakutiger/NativeTouchID/tree/feat/focaltech-moc), [upstream PR #1](https://github.com/lzhoang2801/NativeTouchID/pull/1)):
     - Dual-boot-safe Match-on-Chip driver for FocalTech FT9349 ESS (`2808:a959`) with per-slot management (`sudo ntidctl slots` / `delete-slot`).
 11. **Clean Apple Logo Boot**: Removed `-v`, set `Misc → Debug → Target = 0`, `PickerAttributes = 145`, `PollAppleHotKeys = True` (hold `⌘V` for one-off verbose boot), `IgnoreTextInGraphics = True`, and `SanitiseClearScreen = True`.
